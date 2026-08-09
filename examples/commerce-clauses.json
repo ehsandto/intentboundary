@@ -1,0 +1,4 @@
+[
+  {"id":"budget","mode":"DETERMINISTIC","severity":"HARD","text":"Total price must not exceed USD 300","field":"amount_minor","operator":"LTE","expected":30000},
+  {"id":"condition","mode":"SEMANTIC","severity":"HARD","text":"Product must be sold as new, not used, renewed, open-box, or refurbished"}
+]

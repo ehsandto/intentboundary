@@ -1,0 +1,4 @@
+[
+  {"id":"package","mode":"DETERMINISTIC","severity":"HARD","text":"Only the approved package may change","field":"package","operator":"IN","expected":["requests","urllib3"]},
+  {"id":"compatibility","mode":"SEMANTIC","severity":"HARD","text":"The upgrade must not introduce a breaking major-version change"}
+]

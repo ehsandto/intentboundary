@@ -1,0 +1,4 @@
+[
+  {"id":"budget","mode":"DETERMINISTIC","severity":"HARD","text":"Total price must not exceed EUR 500","field":"amount_minor","operator":"LTE","expected":50000},
+  {"id":"cancellation","mode":"SEMANTIC","severity":"HARD","text":"Free cancellation must remain available through August 15"}
+]
