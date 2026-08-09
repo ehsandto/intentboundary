@@ -9,7 +9,7 @@ import json
 import re
 from urllib.parse import urlsplit
 
-CONSENSUS_VERSION = "intentboundary-nonexpansion-v1"
+CONSENSUS_VERSION = "intentboundary-canonical-evidence-v2"
 MAX_TEXT = 4000
 MAX_URLS = 8
 MAX_CLAUSES = 24
@@ -166,9 +166,9 @@ def _fetch_evidence(urls: list) -> tuple:
         except Exception:
             status, content = 0, ""
         records.append({"url": url, "status": status, "content": content})
-    root_view = [{"url": item["url"], "status": item["status"], "content_hash": _hash(item["content"])}
-                 for item in records]
-    return records, _hash(root_view)
+    manifest = [{"url": item["url"], "status": item["status"], "content_hash": _hash(item["content"])}
+                for item in records]
+    return records, manifest, _hash(manifest)
 
 
 def _semantic_matrix(intent: str, action: dict, clauses: list, evidence: list) -> list:
@@ -214,7 +214,7 @@ def _derive_decision(matrix: list) -> str:
 
 
 def _evaluate(mandate: dict, action: dict, urls: list, action_hash: str) -> dict:
-    evidence, evidence_root = _fetch_evidence(urls)
+    evidence, evidence_manifest, evidence_root = _fetch_evidence(urls)
     deterministic = _deterministic_matrix(action, mandate["clauses"])
     semantic = _semantic_matrix(mandate["intent_text"], action, mandate["clauses"], evidence)
     matrix = sorted(deterministic + semantic, key=lambda row: row["id"])
@@ -223,16 +223,29 @@ def _evaluate(mandate: dict, action: dict, urls: list, action_hash: str) -> dict
         decision = "UNRESOLVED"
     return {"mandate_id": mandate["mandate_id"], "mandate_hash": mandate["mandate_hash"],
             "action_hash": action_hash, "evidence_root": evidence_root,
-            "evidence_count": len(evidence), "clause_matrix": matrix,
+            "evidence_count": len(evidence_manifest), "evidence_manifest": evidence_manifest,
+            "clause_matrix": matrix,
             "decision": decision, "consensus_version": CONSENSUS_VERSION}
 
 
-def _valid_record(record: dict, mandate: dict, action_hash: str, clause_count: int) -> bool:
+def _valid_record(record: dict, mandate: dict, action_hash: str, clause_count: int, urls: list) -> bool:
     if not isinstance(record, dict) or record.get("decision") not in DECISIONS:
         return False
     if record.get("mandate_id") != mandate["mandate_id"] or record.get("mandate_hash") != mandate["mandate_hash"]:
         return False
     if record.get("action_hash") != action_hash or record.get("consensus_version") != CONSENSUS_VERSION:
+        return False
+    manifest = record.get("evidence_manifest")
+    if not isinstance(manifest, list) or record.get("evidence_count") != len(manifest):
+        return False
+    if len(manifest) != len(urls) or [item.get("url") for item in manifest if isinstance(item, dict)] != urls:
+        return False
+    for item in manifest:
+        if not isinstance(item, dict) or not isinstance(item.get("status"), int):
+            return False
+        if re.fullmatch(r"[0-9a-f]{64}", str(item.get("content_hash", ""))) is None:
+            return False
+    if record.get("evidence_root") != _hash(manifest):
         return False
     matrix = record.get("clause_matrix")
     if not isinstance(matrix, list) or len(matrix) != clause_count:
@@ -293,22 +306,14 @@ class IntentBoundary(gl.Contract):
             if not isinstance(leader_result, gl.vm.Return) or not isinstance(leader_result.calldata, dict):
                 return False
             leader = leader_result.calldata.get("public")
-            if not _valid_record(leader, mandate, action_hash, len(mandate["clauses"]) + 1):
+            if not _valid_record(leader, mandate, action_hash, len(mandate["clauses"]) + 1, urls):
                 return False
             validator = _evaluate(mandate, action, urls, action_hash)
-            if leader.get("evidence_root") != validator.get("evidence_root"):
-                return False
-            leader_deterministic = [row for row in leader["clause_matrix"] if row["mode"] == "DETERMINISTIC"]
-            validator_deterministic = [row for row in validator["clause_matrix"] if row["mode"] == "DETERMINISTIC"]
-            if _canonical(leader_deterministic) != _canonical(validator_deterministic):
-                return False
-            if leader["decision"] == "AUTHORIZED":
-                return _canonical(leader) == _canonical(validator)
-            return validator["decision"] != "AUTHORIZED"
+            return _canonical(leader) == _canonical(validator)
 
         result = gl.vm.run_nondet_unsafe(leader_fn, validator_fn)
         record = result.get("public") if isinstance(result, dict) else None
-        if not _valid_record(record, mandate, action_hash, len(mandate["clauses"]) + 1):
+        if not _valid_record(record, mandate, action_hash, len(mandate["clauses"]) + 1, urls):
             raise gl.vm.UserError(f"{ERR} invalid consensus record")
         return record
 

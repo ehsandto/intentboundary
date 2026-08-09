@@ -1,12 +1,12 @@
 # IntentBoundary
 
-StudioNet: [contract](https://explorer-studio.genlayer.com/address/0xf938782B39da40BC851de6CDCFd7c40244C755aa) · [deployment transaction](https://explorer-studio.genlayer.com/tx/0xdcbf878c5d170696e0df1fa8dc6e239ae118b4e9bae44dc9a4d836b104d3f82f)
+StudioNet v2: [contract](https://explorer-studio.genlayer.com/address/0xEd1a16090F2607F9Ca22511EB6b4619DfF88B1EA) · [deployment transaction](https://explorer-studio.genlayer.com/tx/0x91096ef2ec50c1266d1ef68e8eb23cda32328e9b54bb8592df9c15785585a33e)
 
 IntentBoundary is a standalone GenLayer semantic-authorization primitive for autonomous agents. It decides whether one exact proposed action remains inside an immutable human mandate, then exposes a replay-safe execution gate.
 
 ## Security invariant
 
-**Ambiguity can never expand delegated authority.** `AUTHORIZED` requires the leader and each agreeing validator to independently fetch identical evidence, reproduce the complete normalized clause matrix, and agree exactly. Any ambiguity, missing evidence, hard violation, or authorization-boundary disagreement keeps `is_authorized` closed.
+**Ambiguity can never expand delegated authority.** Every stored outcome requires the leader and each agreeing validator to independently fetch identical evidence and reproduce the complete normalized record exactly. Any ambiguity, missing evidence, hard violation, or disagreement prevents a conflicting result from being stored.
 
 ## Hybrid clause engine
 
@@ -14,7 +14,7 @@ IntentBoundary is a standalone GenLayer semantic-authorization primitive for aut
 - Semantic clauses use independently fetched public HTTPS evidence and a bounded four-value result.
 - A mandatory built-in clause requires the evidence to substantiate every material action field, preventing a proposer from passing deterministic checks with fabricated inputs.
 - The final decision is mechanically derived as `AUTHORIZED`, `BLOCKED`, `RECONSENT_REQUIRED`, or `UNRESOLVED`.
-- The evidence root commits to every URL, HTTP status, and normalized content hash.
+- A canonical evidence manifest stores every URL, HTTP status and normalized content hash. Its count and Merkle-style root are recomputed and exact-compared by validators.
 
 ## Exact-action authorization
 

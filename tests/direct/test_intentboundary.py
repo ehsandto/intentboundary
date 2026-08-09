@@ -61,6 +61,12 @@ def test_authorized_exact_action_consumes_once(direct_vm, direct_deploy, direct_
     digest = action_hash(action)
     assert evaluation["decision"] == "AUTHORIZED"
     assert evaluation["action_hash"] == digest
+    assert evaluation["evidence_count"] == 1
+    assert evaluation["evidence_manifest"][0]["url"] == URL
+    assert evaluation["evidence_manifest"][0]["status"] == 200
+    assert evaluation["evidence_root"] == hashlib.sha256(
+        canonical(evaluation["evidence_manifest"]).encode()
+    ).hexdigest()
     assert contract.is_authorized("hotel-trip", digest) is True
     contract.consume_authorization("hotel-trip", digest)
     assert contract.is_authorized("hotel-trip", digest) is False

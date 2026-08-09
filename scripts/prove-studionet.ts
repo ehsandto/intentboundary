@@ -3,7 +3,7 @@ import { createAccount, createClient } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
 import { TransactionStatus } from "genlayer-js/types";
 
-const address = "0xf938782B39da40BC851de6CDCFd7c40244C755aa" as `0x${string}`;
+const address = "0xEd1a16090F2607F9Ca22511EB6b4619DfF88B1EA" as `0x${string}`;
 const account = createAccount();
 const client = createClient({ chain: studionet, account });
 const evidence = JSON.stringify(["https://pypi.org/pypi/requests/json"]);
@@ -64,9 +64,13 @@ async function write(functionName: string, args: any[]) {
     explorer: `https://explorer-studio.genlayer.com/tx/${hash}` };
 }
 
+const selectedScenarios = process.env.PROOF_SCENARIO
+  ? scenarios.filter((scenario) => scenario.label === process.env.PROOF_SCENARIO)
+  : scenarios;
+if (!selectedScenarios.length) throw new Error("PROOF_SCENARIO did not match a scenario.");
 const proofs: unknown[] = [];
-for (let index = 0; index < scenarios.length; index++) {
-  const scenario = scenarios[index];
+for (let index = 0; index < selectedScenarios.length; index++) {
+  const scenario = selectedScenarios[index];
   const create = resumeFirst && index === 0 ? { resumedFromFinalizedState: true } :
     await write("create_mandate", [
       scenario.mandateId, scenario.intent, "dependency-safety-v1",
