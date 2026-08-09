@@ -1,5 +1,7 @@
 # IntentBoundary
 
+StudioNet: [contract](https://explorer-studio.genlayer.com/address/0xf938782B39da40BC851de6CDCFd7c40244C755aa) · [deployment transaction](https://explorer-studio.genlayer.com/tx/0xdcbf878c5d170696e0df1fa8dc6e239ae118b4e9bae44dc9a4d836b104d3f82f)
+
 IntentBoundary is a standalone GenLayer semantic-authorization primitive for autonomous agents. It decides whether one exact proposed action remains inside an immutable human mandate, then exposes a replay-safe execution gate.
 
 ## Security invariant
